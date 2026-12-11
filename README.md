@@ -48,6 +48,8 @@ Fork 後就能直接使用，不需要清理任何檔案。原作者的旅程沒
 
 > 免費方案的 GitHub Pages 需要儲存庫是 Public。旅程內容都會加密，別人看得到檔案，但沒有金鑰打不開。
 
+<a id="token"></a>
+
 ### 3. 建立 Token（讓網站可以存檔）
 1. GitHub 右上角頭像 → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**。
 2. 設定：
