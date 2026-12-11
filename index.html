@@ -1298,7 +1298,7 @@ const LCAT=[['food','餐飲','#C9734A'],['move','交通','#4A7A9A'],['stay','住
 const LCOL=['#5E8462','#B5643C','#4A6A8A','#8A7335','#8A4A6A','#5E8C7A','#9A5B4F','#6B5B95'];
 let LG={members:[]},LE={},lgSha={},lgLoaded=false,lgBusy=false,lgT=0,lgErr='',lgMe='all',lgDisp='',lgForm=null,lgNeed=false,lgSaving=false;
 const lgDir=()=>'ledger/'+tid;
-function lgReset(){LG={members:[]};LE={};lgSha={};lgTag={};lgLoaded=false;lgT=0;lgErr='';lgForm=null;lgMe=LSg('klm_'+tid,'all');lgDisp=LSg('kld_'+tid,'')}
+function lgReset(){LG={members:[]};LE={};lgSha={};lgTag={};lgLoaded=false;{const c=LSg('klgc_'+tid,null);if(c&&c.LG){LG=c.LG;LE=c.LE||{};lgSha=c.sha||{};lgTag=c.tag||{};lgLoaded=true}}lgT=0;lgErr='';lgForm=null;lgMe=LSg('klm_'+tid,'all');lgDisp=LSg('kld_'+tid,'')}
 const lgCur=()=>S.currency||'JPY';
 const lgRate=()=>{const c=lgCur();if(c==='TWD')return 1;const o=LSg('kfx_'+c,{});return parseFloat(o.rate)||(c==='JPY'?0.2072:0)};
 const lgD=()=>{const c=lgCur();return lgDisp===c||lgDisp==='TWD'?lgDisp:c};
@@ -1321,18 +1321,18 @@ async function lgLoad(){
    if(r.status===404){if(LG.members.length||Object.keys(LE).length)ch=true;LG={members:[]};LE={};lgSha={}}
    else if(!r.ok)throw new Error(r.status===401?'Token 無效或已過期':'讀取失敗 '+r.status);
    else{const list=(await r.json()).filter(f=>/\.json$/.test(f.name)),names=new Set(list.map(f=>f.name));
-    for(const f of list){if(lgSha[f.name]===f.sha)continue;const j=await lgGet(lgDir()+'/'+f.name);if(mine!==tid)return;
-     if(f.name==='members.json')LG=Object.assign({members:[]},j||{});else LE[f.name.slice(2,-5)]=Object.assign({entries:[]},j||{});lgSha[f.name]=f.sha;ch=true}
+    const need=list.filter(f=>lgSha[f.name]!==f.sha),got=await Promise.all(need.map(f=>lgGet(lgDir()+'/'+f.name)));if(mine!==tid)return;
+    need.forEach((f,i)=>{const j=got[i];if(f.name==='members.json')LG=Object.assign({members:[]},j||{});else LE[f.name.slice(2,-5)]=Object.assign({entries:[]},j||{});lgSha[f.name]=f.sha;ch=true});
     Object.keys(lgSha).forEach(n=>{if(!names.has(n)){delete lgSha[n];if(n!=='members.json')delete LE[n.slice(2,-5)];ch=true}});if(nt)lgTag=nt}}
   else{
    const gp=async p=>{try{const r=await fetch(p+'?'+Date.now(),{cache:'no-store'});return r.ok?await decJ(await r.json(),keyOf(pathTid(p))):null}catch(e){return null}};
    const mj=await gp(lgDir()+'/members.json');if(mine!==tid)return;const nl=Object.assign({members:[]},mj||{});
-   const ne={};for(const m of nl.members){const j=await gp(lgDir()+'/m_'+m.id+'.json');if(j)ne[m.id]=Object.assign({entries:[]},j)}
+   const ne={},js=await Promise.all(nl.members.map(m=>gp(lgDir()+'/m_'+m.id+'.json')));nl.members.forEach((m,i)=>{if(js[i])ne[m.id]=Object.assign({entries:[]},js[i])})
    if(JSON.stringify([nl,ne])!==JSON.stringify([LG,LE])){LG=nl;LE=ne;ch=true}}
   lgT=Date.now();lgErr=''}
  catch(e){lgErr=e.message;if(!cfg.token&&/403|429/.test(e.message))lgRL=Date.now()+10*60e3}
  finally{lgBusy=false}
- if(mine!==tid)return;lgLoaded=true;
+ if(mine!==tid)return;lgLoaded=true;if(ch&&!lgErr)LSs('klgc_'+tid,{LG,LE,sha:lgSha,tag:lgTag});
  if(tab==='ledger'){if(lgForm){if(ch)lgNeed=true;lgStat()}else if(ch)render();else lgStat()}}
 function lgStat(){const e=$('#lgst');if(e)e.innerHTML=lgStatT()}
 const lgStatT=()=>lgErr?`<span class="neg">同步失敗：${esc(lgErr)}</span>`:lgT?`每 10 秒自動同步・最後 ${new Date(lgT).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}`:'同步中…';
@@ -1547,7 +1547,7 @@ async function loadTrip(id){
  if(!t&&!lk){const c=LSg('kc_'+id,null);if(c&&c.data&&keyOf(id))t=c.data}
  if(!t){if(lk){lockId=id;locked=true;landing=false;booting=false;render();keyTourMaybe();return}toast('找不到這趟旅程');return}
  locked=false;landing=false;if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
- tid=id;LSs('klast',id);LSs('kc_'+id,{id:id,data:t});S=nz(t);S0=cl(S);edit=false;pinAsk=false;open=new Set(['d0']);schedInit=false;remTab='tips';ticks=LSg('kt_'+id,{});W=null;lgReset();W=wxCached();document.title=S.title||'旅程';tab='home';sorting=false;for(const x in scr)delete scr[x];lastTab=null;let isNew=false;if(editAfter===id){edit=true;editAfter='';isNew=true;LSs('ktour',1)}render();loadWeather();initFx();toTop();if(!isNew&&!LSg('ktour',0))setTimeout(tourStart,600)}
+ tid=id;LSs('klast',id);LSs('kc_'+id,{id:id,data:t});S=nz(t);S0=cl(S);edit=false;pinAsk=false;open=new Set(['d0']);schedInit=false;remTab='tips';ticks=LSg('kt_'+id,{});W=null;lgReset();W=wxCached();document.title=S.title||'旅程';tab='home';sorting=false;for(const x in scr)delete scr[x];lastTab=null;let isNew=false;if(editAfter===id){edit=true;editAfter='';isNew=true;LSs('ktour',1)}render();loadWeather();initFx();toTop();if(!isNew&&!LSg('ktour',0))setTimeout(tourStart,600);setTimeout(()=>{if(tid===id&&tab!=='ledger')lgLoad()},1500)}
 /* ---- first-open guide ---- */
 const TG={
  key:{k:'key',ic:'<rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/>',h:'輸入旅程金鑰',p:'貼上旅伴傳給你的金鑰或完整分享連結，就能打開這趟旅程。只要輸入一次，這台裝置就會記住。'},
@@ -1685,7 +1685,7 @@ let tk=0;document.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimatio
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('popstate',()=>{if(location.hash.slice(1)&&landing){const id=location.hash.slice(1).split('~')[0];if(IDX.trips.some(t=>t.id===id))loadTrip(id)}});
 window.addEventListener('hashchange',async()=>{const h=parseHash();if(!h.id){landing=true;locked=false;render();return}if(!IDX.trips.some(t=>t.id===h.id))await loadIdx();else await idxNames();if((h.id!==tid||locked)&&IDX.trips.some(t=>t.id===h.id))loadTrip(h.id)});
-const APPV='2026.12.11-105';
+const APPV='2026.12.11-106';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!$('#upd')){const d=document.createElement('button');d.id='upd';d.innerHTML='<span>有新版本</span><b>更新</b>';d.onclick=()=>{location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)};document.body.appendChild(d)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});setInterval(()=>{if(!document.hidden)checkUpd()},60000);addEventListener('pageshow',e=>{if(e.persisted)checkUpd()});addEventListener('online',checkUpd);
 window.addEventListener('error',e=>{try{const m=e.message||'';if(!m||/^Script error\.?$/i.test(m)||(e.filename&&!e.filename.startsWith(location.origin)))return;if(e.target&&e.target!==window)return;console.warn(e);toast('錯誤：'+m)}catch(x){}});
