@@ -1,0 +1,14 @@
+# 系統產生的檔案
+.DS_Store
+Thumbs.db
+*.log
+
+# 不要把 token 或密碼傳上去
+.env
+token*.txt
+*.token
+
+# 打包檔與暫存
+*.zip
+*.bak
+node_modules/
