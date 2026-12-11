@@ -1682,9 +1682,9 @@ let tk=0;document.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimatio
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('popstate',()=>{if(location.hash.slice(1)&&landing){const id=location.hash.slice(1).split('~')[0];if(IDX.trips.some(t=>t.id===id))loadTrip(id)}});
 window.addEventListener('hashchange',async()=>{const h=parseHash();if(!h.id){landing=true;locked=false;render();return}if(!IDX.trips.some(t=>t.id===h.id))await loadIdx();else await idxNames();if((h.id!==tid||locked)&&IDX.trips.some(t=>t.id===h.id))loadTrip(h.id)});
-const APPV='2026.12.11-103';
+const APPV='2026.12.11-104';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!$('#upd')){const d=document.createElement('button');d.id='upd';d.innerHTML='<span>有新版本</span><b>更新</b>';d.onclick=()=>{location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)};document.body.appendChild(d)}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});setInterval(()=>{if(!document.hidden)checkUpd()},60000);addEventListener('pageshow',e=>{if(e.persisted)checkUpd()});addEventListener('online',checkUpd);
 window.addEventListener('error',e=>{try{const m=e.message||'';if(!m||/^Script error\.?$/i.test(m)||(e.filename&&!e.filename.startsWith(location.origin)))return;if(e.target&&e.target!==window)return;console.warn(e);toast('錯誤：'+m)}catch(x){}});
 window.addEventListener('unhandledrejection',e=>{try{const m=String((e.reason&&e.reason.message)||e.reason||'');if(!m||/Load failed|Failed to fetch|NetworkError|AbortError|aborted/i.test(m))return;console.warn(e.reason);toast('錯誤：'+m)}catch(x){}});
 (async function boot(){
