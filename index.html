@@ -755,7 +755,7 @@ const gmPlace=q=>MK?`https://www.google.com/maps/embed/v1/place?key=${eu(MK)}&q=
 const gmDir=(o,d,tm,wp)=>{wp=wp||[];return MK?`https://www.google.com/maps/embed/v1/directions?key=${eu(MK)}&origin=${eu(o)}&destination=${eu(d)}&mode=${tm}${wp.length?'&waypoints='+wp.map(eu).join('|'):''}&language=zh-TW`:`https://maps.google.com/maps?saddr=${eu(o)}&daddr=${eu(wp.concat([d]).join(' to:'))}&dirflg=${TMA[tm]}&hl=zh-TW&output=embed`};
 const gNav=(o,d,tm,wp)=>`https://www.google.com/maps/dir/?api=1${o?'&origin='+eu(o):''}&destination=${eu(d)}&travelmode=${tm}${wp&&wp.length?'&waypoints='+eu(wp.join('|')):''}&dir_action=navigate`;
 const aNav=(o,d,tm)=>`https://maps.apple.com/?${o?'saddr='+eu(o)+'&':''}daddr=${eu(d)}&dirflg=${TMA[tm]}`;
-const gframe=u=>`<div class="mmap"><iframe class="gmap" src="${esc(u)}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="地圖"></iframe></div>`;
+const gframe=u=>`<div class="mmap"><iframe class="gmap" src="${esc(u)}" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" title="地圖"></iframe></div>`;
 const prevStop=(d,j)=>{for(let q=j-1;q>=0;q--){const r=d.rows[q];if(!isMove(r)&&r[5]!=='-')return q}return -1};
 const defTm=(d,j)=>{const p=prevStop(d,j);for(let q=j-1;q>p;q--){const r=d.rows[q];if(isMove(r)){const m=mkind(r[1]);return m==='car'?'driving':m==='walk'?'walking':'transit'}}return 'transit'};
 const NAVI='<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3 3 10.5l7.5 2.5L13 21z"/></svg>';
@@ -1743,7 +1743,7 @@ let tk=0;document.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimatio
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('popstate',()=>{if(location.hash.slice(1)&&landing){const id=location.hash.slice(1).split('~')[0];if(IDX.trips.some(t=>t.id===id))loadTrip(id)}});
 window.addEventListener('hashchange',async()=>{const h=parseHash();if(!h.id){landing=true;locked=false;render();return}if(!IDX.trips.some(t=>t.id===h.id))await loadIdx();else await idxNames();if((h.id!==tid||locked)&&IDX.trips.some(t=>t.id===h.id))loadTrip(h.id)});
-const APPV='2026.12.11-111';
+const APPV='2026.12.11-112';
 let updTag={},updT=0,updNote=0;const vnum=v=>String(v||'').split(/\D+/).filter(Boolean).map(Number),vgt=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
 function updUI(st,v){let d=$('#upd');if(!st){d&&d.remove();return}if(!d){d=document.createElement('button');d.id='upd';document.body.appendChild(d)}if(d.dataset.st===st&&st!=='ready')return;if(d.dataset.st==='ready'&&d.classList.contains('dep'))return;d.dataset.st=st;d.classList.toggle('dep',st==='dep');
  if(st==='dep'){d.innerHTML='<i class="spn"></i><span>新版本部署中，約 1～2 分鐘…</span>';d.onclick=null}
