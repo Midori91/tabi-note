@@ -770,7 +770,7 @@ function mapPane(d,i,j){const k=i+'_'+j,st=RM[k],r=d.rows[j],q=rq(r,d),p=prevSto
  const no=st.mode==='route'&&!useHere?o:'';
  m+=`<div class="mact"><a class="go" href="${esc(gNav(no,q,tm))}" target="_blank" rel="noopener">${NAVI}開始導航</a><a class="ap" href="${esc(aNav(no,q,tm))}" target="_blank" rel="noopener">Apple 地圖</a></div>`;
  return m}
-function dayStops(d){return d.rows.filter(r=>!isMove(r)&&r[5]!=='-').map(r=>rq(r,d))}
+function dayStops(d){return d.rows.filter(r=>r[5]!=='-'&&(!isMove(r)||(r[5]||'').trim())).map(r=>rq(r,d))}
 function dayMap(d,i){const st=DM[i],sp=dayStops(d);if(!sp.length)return '';
  let m=`<button class="dmt${st?' on':''}" data-a="dmap" data-i="${i}">${PINI}<span>當天路線地圖</span><small>${sp.length} 個地點</small><i class="chev"></i></button>`;
  if(st){const tm=st.tm||'driving';m+=`<div class="dmb">`;
@@ -1743,7 +1743,7 @@ let tk=0;document.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimatio
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('popstate',()=>{if(location.hash.slice(1)&&landing){const id=location.hash.slice(1).split('~')[0];if(IDX.trips.some(t=>t.id===id))loadTrip(id)}});
 window.addEventListener('hashchange',async()=>{const h=parseHash();if(!h.id){landing=true;locked=false;render();return}if(!IDX.trips.some(t=>t.id===h.id))await loadIdx();else await idxNames();if((h.id!==tid||locked)&&IDX.trips.some(t=>t.id===h.id))loadTrip(h.id)});
-const APPV='2026.12.11-115';
+const APPV='2026.12.11-116';
 let updTag={},updT=0,updNote=0;const vnum=v=>String(v||'').split(/\D+/).filter(Boolean).map(Number),vgt=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
 function updUI(st,v){let d=$('#upd');if(!st){d&&d.remove();return}if(!d){d=document.createElement('button');d.id='upd';document.body.appendChild(d)}if(d.dataset.st===st&&st!=='ready')return;if(d.dataset.st==='ready'&&d.classList.contains('dep'))return;d.dataset.st=st;d.classList.toggle('dep',st==='dep');
  if(st==='dep'){d.innerHTML='<i class="spn"></i><span>新版本部署中，約 1～2 分鐘…</span>';d.onclick=null}
