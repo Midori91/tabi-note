@@ -798,11 +798,11 @@ function scene(city,code,hh,dt){
   ['nagoya',/名古屋|Nagoya/i],['himeji',/姬路|姫路|Himeji/i],['fuji',/富士|河口湖|Kawaguchi|箱根|Hakone|山梨/i],['fukuoka',/福岡|福冈|Fukuoka|博多|Hakata/i],['torii',/廣島|広島|广岛|Hiroshima|宮島|宫岛|Miyajima|嚴島|厳島/i],['okinawa',/沖繩|沖縄|冲绳|Okinawa|那霸|那覇|Naha|石垣|宮古/i],
   ['kyoto',/京都|Kyoto/i],['castle',/大阪|Osaka|和歌山|Wakayama/i],['byodo',/宇治|Uji/i],['kobe',/神戶|神户|Kobe|明石/i],['falls',/箕面|Minoh|勝尾/i],
   ['seoul',/首爾|首尔|Seoul|서울|漢城|明洞|弘大/i],['busan',/釜山|Busan|부산|海雲台|海云台/i],['jeju',/濟州|济州|Jeju|제주/i],['gyeongju',/慶州|庆州|Gyeongju|경주/i]];
- const k=(LM.find(x=>x[1].test(C))||['town'])[0];
+ const CP=C.split('\n');let k='town';for(const p of CP){const m=LM.find(x=>x[1].test(p));if(m){k=m[0];break}}
  const snowy=w==='snow'||(ss==='win'&&/sapporo|fuji/.test(k));
  const T=c=>{let r=mx(c,'#FFFFFF',.14);if(dim)r=mx(r,'#97A2AB',.28);if(nt)return mx(r,'#1C2A52',.62);if(ph==='dusk')return mx(r,'#E0805E',.28);if(ph==='gold')return mx(r,'#F2B060',.2);if(ph==='dawn')return mx(r,'#EFA79A',.2);return r};
  const TL=c=>nt?mx(mx(c,'#1C2A52',.38),'#FFE2A8',.08):T(c);
- let seed=[...C].reduce((a,c)=>a*31+c.charCodeAt(0),7)%2147483646+1;
+ let seed=[...(k!=='town'?k:CP[0]||'')].reduce((a,c)=>a*31+c.charCodeAt(0),7)%2147483646+1;
  const R=()=>{seed=seed*16807%2147483647;return (seed-1)/2147483646};
  const f=n=>Math.round(n*10)/10;
  const SK={night:['#0C1838','#1D3463','#3B5A8E'],dawn:['#93A9D8','#E3C3D2','#F9D3B4'],day:['#7DBDE9','#A9D5F1','#DDEFF8'],gold:['#7FB0DE','#EBD2A8','#F8C682'],dusk:['#4A5C9C','#C68EA6','#F3A472']}[ph].map(c=>dim?mx(c,'#A3AEB7',.45):ss==='sum'&&!nt?mx(c,'#5FB2EA',.12):ss==='win'&&!nt?mx(c,'#C9D6E2',.18):c);
@@ -1250,8 +1250,9 @@ function pkGo(cx,hb,cy){const b=hb.querySelector('.pkm');if(!b||pkFail)return;co
  if(pkState==='sleep'){pkWake(b,true);clearTimeout(pkTm);setTimeout(go,700)}else go()}
 function heroCard(){const n=S.days.length;let cd='';if(n){const t=dnum(todayISO()),a=dnum(S.days[0].date),b=dnum(S.days[n-1].date);cd=t<a?`還有 ${a-t} 天出發`:t<=b?`旅行第 ${t-a+1} / ${n} 天`:'旅程已結束'}
  const c=curDay(),di=c>=0?c:0,ci0=S.days[di]?S.days[di].ci:-1,ci=ci0>=0?ci0:(S.cities.length?0:-1),city=ci>=0?S.cities[ci].name:S.title,w=ci>=0?wl()[ci]:null,cur=w&&w.current?w.current:null;
- const art=S.cover?`<img src="${im(S.cover)}" alt="">`:scene(city,cur?cur.weather_code:null,cur&&cur.time?(+cur.time.slice(11,13)+ +cur.time.slice(14,16)/60):null,S.days[di]?S.days[di].date:null);
- return `<div class="hb" data-a="pkgo"><div class="art" data-k="${esc(S.cover?S.cover+'|'+(IMC[S.cover]&&IMC[S.cover]!=='…'?1:0):city+'|'+(S.days[di]?String(S.days[di].date).slice(5,7):'')+'|'+(cur?cur.weather_code+'|'+String(cur.time).slice(0,13):''))}">${art}</div>${pkFail?'':`<button class="pkm${pkY>4?' air':''}${pkStep===2?' still':''}${pkShiny?' shiny':''}" data-a="pkm" aria-label="今天的寶可夢" style="transform:translate(${pkX==null?'calc(100cqw - 66px)':pkX+'px'},${-pkY}px)"><i class="pks" style="transform:translate(-50%,${pkY}px)"></i><span class="pkb${(pkDir>0)!==PKREV.has(PKID)?' r':''}"><img src="${pkSrc()}" alt="" crossorigin="anonymous" onload="pkLoaded(this)" onerror="pkErr(this)"><canvas class="pkf" width="96" height="96"></canvas></span><i class="zz"><b>z</b><b>z</b><b>Z</b></i><i class="ex">!</i><span class="pkn"><b>${pkName?esc(pkName):'…'}</b><small>No.${String(PKID).padStart(4,'0')}</small></span></button>`}<div class="wx"><b>${esc(city)}</b>${cur?`<span>${WD(cur.weather_code)} ${Math.round(cur.temperature_2m)}°</span>`:''}</div></div>
+ const dd=S.days[di]||{},heroSpot=[dd.short,dd.title,ci>=0?S.cities[ci].name:''].filter(Boolean).join('\n')||S.place||S.title||'';
+  const art=S.cover?`<img src="${im(S.cover)}" alt="">`:scene(heroSpot,cur?cur.weather_code:null,cur&&cur.time?(+cur.time.slice(11,13)+ +cur.time.slice(14,16)/60):null,S.days[di]?S.days[di].date:null);
+ return `<div class="hb" data-a="pkgo"><div class="art" data-k="${esc(S.cover?S.cover+'|'+(IMC[S.cover]&&IMC[S.cover]!=='…'?1:0):heroSpot+'|'+(S.days[di]?String(S.days[di].date).slice(5,7):'')+'|'+(cur?cur.weather_code+'|'+String(cur.time).slice(0,13):''))}">${art}</div>${pkFail?'':`<button class="pkm${pkY>4?' air':''}${pkStep===2?' still':''}${pkShiny?' shiny':''}" data-a="pkm" aria-label="今天的寶可夢" style="transform:translate(${pkX==null?'calc(100cqw - 66px)':pkX+'px'},${-pkY}px)"><i class="pks" style="transform:translate(-50%,${pkY}px)"></i><span class="pkb${(pkDir>0)!==PKREV.has(PKID)?' r':''}"><img src="${pkSrc()}" alt="" crossorigin="anonymous" onload="pkLoaded(this)" onerror="pkErr(this)"><canvas class="pkf" width="96" height="96"></canvas></span><i class="zz"><b>z</b><b>z</b><b>Z</b></i><i class="ex">!</i><span class="pkn"><b>${pkName?esc(pkName):'…'}</b><small>No.${String(PKID).padStart(4,'0')}</small></span></button>`}<div class="wx"><b>${esc(city)}</b>${cur?`<span>${WD(cur.weather_code)} ${Math.round(cur.temperature_2m)}°</span>`:''}</div></div>
  <div class="hm">${edit?inp('title'):`<h1>${esc(S.title)}</h1>`}${edit?inp('sub','日期範圍'):`<p class="sub">${esc(S.sub)}</p>`}<div class="chips"><span>${n} 天 ${Math.max(n-1,0)} 夜</span>${cd?`<span>${cd}</span>`:''}${S.place?`<span>${esc(S.place)}</span>`:''}</div>${edit?ta('intro'):S.intro?`<p class="intro">${esc(S.intro)}</p>`:''}${edit?upl('c','更換封面')+(S.cover?'<button class="btn" data-a="cd">移除封面</button>':''):''}</div>`}
 function setupCard(){return `<section class="cd"><div class="ch"><h2>旅程設定</h2></div>
  <label class="fl">住宿區域${inp('place','例如：大阪・西成區')}</label>
@@ -1685,7 +1686,7 @@ let tk=0;document.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimatio
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('popstate',()=>{if(location.hash.slice(1)&&landing){const id=location.hash.slice(1).split('~')[0];if(IDX.trips.some(t=>t.id===id))loadTrip(id)}});
 window.addEventListener('hashchange',async()=>{const h=parseHash();if(!h.id){landing=true;locked=false;render();return}if(!IDX.trips.some(t=>t.id===h.id))await loadIdx();else await idxNames();if((h.id!==tid||locked)&&IDX.trips.some(t=>t.id===h.id))loadTrip(h.id)});
-const APPV='2026.12.11-108';
+const APPV='2026.12.11-109';
 let updTag={},updT=0,updNote=0;const vnum=v=>String(v||'').split(/\D+/).filter(Boolean).map(Number),vgt=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
 function updUI(st,v){let d=$('#upd');if(!st){d&&d.remove();return}if(!d){d=document.createElement('button');d.id='upd';document.body.appendChild(d)}if(d.dataset.st===st&&st!=='ready')return;if(d.dataset.st==='ready'&&d.classList.contains('dep'))return;d.dataset.st=st;d.classList.toggle('dep',st==='dep');
  if(st==='dep'){d.innerHTML='<i class="spn"></i><span>新版本部署中，約 1～2 分鐘…</span>';d.onclick=null}
