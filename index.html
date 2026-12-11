@@ -1099,11 +1099,11 @@ function scene(city,code,hh,dt){
    if(R()<.85){const n=R()<.35?2:1;for(let q=0;q<n;q++)SB+=ume(p[0]+(R()-.5)*7,p[1]+(R()-.5)*6,2.5+R()*1.1,R()*72,c)}else SB+=bud(p[0]+(R()-.5)*3,p[1]-1,1.2,c)}})}
  let pet='';
  const fallOK=w!=='rain'&&w!=='storm'&&w!=='snow'&&w!=='fog';
- const fall=(n,mk,d0,d1)=>{for(let i=0;i<n;i++){const x=f(8+(i+R()*.8)*(344/n)),d=f(d0+R()*(d1-d0)),dl=f(-R()*d),sw=f(2.6+R()*2);pet+=`<g transform="translate(${x} 0)"><g style="animation:wxpy ${d}s linear ${dl}s infinite"><g class="wxsw" style="animation-duration:${sw}s;animation-delay:${f(-R()*sw)}s">${mk(i)}</g></g></g>`}};
+ const fall=(n,mk,d0,d1)=>{for(let i=0;i<n;i++){const x=f(4+Math.pow((i+R()*.9)/n,1.25)*212),d=f(d0+R()*(d1-d0)),dl=f(-R()*d),sw=f(2.6+R()*2);pet+=`<g transform="translate(${x} 0)"><g style="animation:wxpy ${d}s linear ${dl}s infinite"><g class="wxsw" style="animation-duration:${sw}s;animation-delay:${f(-R()*sw)}s">${mk(i)}</g></g></g>`}};
  const petal=(c,e,sc)=>`<path transform="rotate(${f(R()*360)}) scale(${f(sc)})" d="M-.45 -2.7L0 -2.05L.45 -2.7C2.1 -2.5 2.2 .6 0 2.7C-2.2 .6 -2.1 -2.5 -.45 -2.7Z" fill="${T(c)}" stroke="${T(e)}" stroke-width=".25"/>`;
- if(ss==='spr'){if(fallOK&&!dim||w==='cloud')fall(11,()=>petal(['#F7C3D0','#FBD6E0','#F4B1C3'][(R()*3)|0],'#E89AAE',1+R()*.45),10,16);for(let i=0;i<12;i++)pet+=`<g transform="translate(${f(R()*300)} ${f(137+R()*12)})">${petal('#F5C4D0','#EBA3B5',.7+R()*.3)}</g>`}
+ if(ss==='spr'){if(fallOK&&!dim||w==='cloud')fall(11,()=>petal(['#F7C3D0','#FBD6E0','#F4B1C3'][(R()*3)|0],'#E89AAE',1+R()*.45),10,16);for(let i=0;i<12;i++)pet+=`<g transform="translate(${f(R()*230)} ${f(137+R()*12)})">${petal('#F5C4D0','#EBA3B5',.7+R()*.3)}</g>`}
  if(ss==='win'&&fallOK){const UC=[['#EE7487','#C23A52'],['#F59AAA','#D35C74'],['#FFFFFF','#E89AAA']];fall(9,()=>{const c=UC[(R()*3)|0];return `<ellipse rx="${f(2.6+R()*.7)}" ry="${f(2.2+R()*.6)}" transform="rotate(${f(R()*180)})" fill="${T(c[0])}" stroke="${T(c[1])}" stroke-width=".3"/>`},11,17)}
- if(ss==='aut'&&w!=='snow'){if(fallOK)fall(8,i=>leaf(0,0,2.1+R()*.7,R()*360,['#D85A3A','#E8A040','#C4493A','#E8C04A'][i%4]),9,15);for(let i=0;i<12;i++)pet+=leaf(R()*300,136+R()*13,1.4,R()*360,['#D85A3A','#E8A040','#C4493A','#E8C04A'][i%4])}
+ if(ss==='aut'&&w!=='snow'){if(fallOK)fall(8,i=>leaf(0,0,2.1+R()*.7,R()*360,['#D85A3A','#E8A040','#C4493A','#E8C04A'][i%4]),9,15);for(let i=0;i<12;i++)pet+=leaf(R()*230,136+R()*13,1.4,R()*360,['#D85A3A','#E8A040','#C4493A','#E8C04A'][i%4])}
  if(ss==='sum'&&!nt&&fallOK&&!dim)fall(4,i=>leaf(0,0,1.8+R()*.5,R()*360,['#5E9A52','#86B86A','#4E8A4E','#9CC77A'][i%4]),11,17);
  if(ss==='sum'&&nt&&!dim){for(let i=0;i<14;i++){const x=R()*360,y=90+R()*40;pet+=`<circle cx="${f(x)}" cy="${f(y)}" r="1.1" fill="#E8FF9A" opacity=".9" style="animation:wxg ${2+i%3}s ease-in-out ${-(i%5)*.4}s infinite"/>`}}
  /* weather */
@@ -1682,7 +1682,7 @@ let tk=0;document.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimatio
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('popstate',()=>{if(location.hash.slice(1)&&landing){const id=location.hash.slice(1).split('~')[0];if(IDX.trips.some(t=>t.id===id))loadTrip(id)}});
 window.addEventListener('hashchange',async()=>{const h=parseHash();if(!h.id){landing=true;locked=false;render();return}if(!IDX.trips.some(t=>t.id===h.id))await loadIdx();else await idxNames();if((h.id!==tid||locked)&&IDX.trips.some(t=>t.id===h.id))loadTrip(h.id)});
-const APPV='2026.12.11-101';
+const APPV='2026.12.11-102';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!$('#upd')){const d=document.createElement('button');d.id='upd';d.innerHTML='<span>有新版本</span><b>更新</b>';d.onclick=()=>{location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)};document.body.appendChild(d)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
 window.addEventListener('error',e=>{try{const m=e.message||'';if(!m||/^Script error\.?$/i.test(m)||(e.filename&&!e.filename.startsWith(location.origin)))return;if(e.target&&e.target!==window)return;console.warn(e);toast('錯誤：'+m)}catch(x){}});
