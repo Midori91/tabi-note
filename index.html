@@ -628,7 +628,7 @@ function toast(m,ms){const d=document.createElement('div');d.className='toast';d
 async function h256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const b64t=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=8192)x+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(x)};
 const api=p=>`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${p}`;
-const hd=()=>({Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'});
+const hd=()=>cfg.token?{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'}:{Accept:'application/vnd.github+json'};
 const needCfg=()=>{if(!cfg.token||!cfg.owner||!cfg.repo){if(landing||locked){newAsk=false;landing=true;locked=false;moreOpen.lcfg=true;render();setTimeout(()=>{const d=$('[data-more=lcfg]');d&&d.scrollIntoView({behavior:'smooth'})},50)}else{tab='more';moreOpen.set=true;render()}toast('請先設定 GitHub Token');return true}return false};
 async function sha0(path){const g=await fetch(api(path)+'?ref='+encodeURIComponent(cfg.branch),{headers:hd(),cache:'no-store'});if(g.ok)return (await g.json()).sha;if(g.status===404)return undefined;throw new Error(g.status===401?'Token 無效或已過期':'讀取失敗 '+g.status)}
 async function put(path,content,msg,sha){const r=await fetch(api(path),{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},hd()),body:JSON.stringify({message:msg,content:content,branch:cfg.branch,sha:sha!==undefined?(sha||undefined):await sha0(path)})});
@@ -1298,7 +1298,7 @@ const LCAT=[['food','餐飲','#C9734A'],['move','交通','#4A7A9A'],['stay','住
 const LCOL=['#5E8462','#B5643C','#4A6A8A','#8A7335','#8A4A6A','#5E8C7A','#9A5B4F','#6B5B95'];
 let LG={members:[]},LE={},lgSha={},lgLoaded=false,lgBusy=false,lgT=0,lgErr='',lgMe='all',lgDisp='',lgForm=null,lgNeed=false,lgSaving=false;
 const lgDir=()=>'ledger/'+tid;
-function lgReset(){LG={members:[]};LE={};lgSha={};lgLoaded=false;lgT=0;lgErr='';lgForm=null;lgMe=LSg('klm_'+tid,'all');lgDisp=LSg('kld_'+tid,'')}
+function lgReset(){LG={members:[]};LE={};lgSha={};lgTag={};lgLoaded=false;lgT=0;lgErr='';lgForm=null;lgMe=LSg('klm_'+tid,'all');lgDisp=LSg('kld_'+tid,'')}
 const lgCur=()=>S.currency||'JPY';
 const lgRate=()=>{const c=lgCur();if(c==='TWD')return 1;const o=LSg('kfx_'+c,{});return parseFloat(o.rate)||(c==='JPY'?0.2072:0)};
 const lgD=()=>{const c=lgCur();return lgDisp===c||lgDisp==='TWD'?lgDisp:c};
@@ -1310,30 +1310,33 @@ const lgName=id=>{const m=lgM(id);return m?m.name:'（已移除）'};
 const lgCol=id=>{const i=LG.members.findIndex(m=>m.id===id);return LCOL[(i<0?0:i)%LCOL.length]};
 const lgAll=()=>LG.members.flatMap(m=>((LE[m.id]&&LE[m.id].entries)||[]).map(e=>Object.assign({by:m.id},e)));
 async function lgGet(path){const g=await fetch(api(path)+'?ref='+encodeURIComponent(cfg.branch),{headers:hd(),cache:'no-store'});if(g.status===404)return null;if(!g.ok)throw new Error(g.status===401?'Token 無效或已過期':'讀取失敗 '+g.status);const j=await g.json();return decJ(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g,'')),c=>c.charCodeAt(0)))),keyOf(pathTid(path)))}
+let lgTag={},lgRL=0;
 async function lgLoad(){
  if(lgBusy)return;lgBusy=true;const mine=tid;let ch=!lgLoaded;
  try{
-  if(cfg.token&&cfg.owner&&cfg.repo){
-   const r=await fetch(api(lgDir())+'?ref='+encodeURIComponent(cfg.branch),{headers:hd(),cache:'no-store'});
+  let r=null,nt=null;if(cfg.owner&&cfg.repo&&(cfg.token||Date.now()>lgRL)){const u=api(lgDir())+'?ref='+encodeURIComponent(cfg.branch),h=hd();if(lgTag.u===u&&lgTag.e)h['If-None-Match']=lgTag.e;
+   r=await fetch(u,{headers:h,cache:'no-store'});if(!cfg.token&&(r.status===403||r.status===429)){lgRL=Date.now()+10*60e3;r=null}else{const e=r.headers.get('ETag');if(r.ok&&e)nt={u,e}}}
+  if(r&&r.status===304){}
+  else if(r){
    if(r.status===404){if(LG.members.length||Object.keys(LE).length)ch=true;LG={members:[]};LE={};lgSha={}}
    else if(!r.ok)throw new Error(r.status===401?'Token 無效或已過期':'讀取失敗 '+r.status);
    else{const list=(await r.json()).filter(f=>/\.json$/.test(f.name)),names=new Set(list.map(f=>f.name));
     for(const f of list){if(lgSha[f.name]===f.sha)continue;const j=await lgGet(lgDir()+'/'+f.name);if(mine!==tid)return;
      if(f.name==='members.json')LG=Object.assign({members:[]},j||{});else LE[f.name.slice(2,-5)]=Object.assign({entries:[]},j||{});lgSha[f.name]=f.sha;ch=true}
-    Object.keys(lgSha).forEach(n=>{if(!names.has(n)){delete lgSha[n];if(n!=='members.json')delete LE[n.slice(2,-5)];ch=true}})}}
+    Object.keys(lgSha).forEach(n=>{if(!names.has(n)){delete lgSha[n];if(n!=='members.json')delete LE[n.slice(2,-5)];ch=true}});if(nt)lgTag=nt}}
   else{
    const gp=async p=>{try{const r=await fetch(p+'?'+Date.now(),{cache:'no-store'});return r.ok?await decJ(await r.json(),keyOf(pathTid(p))):null}catch(e){return null}};
    const mj=await gp(lgDir()+'/members.json');if(mine!==tid)return;const nl=Object.assign({members:[]},mj||{});
    const ne={};for(const m of nl.members){const j=await gp(lgDir()+'/m_'+m.id+'.json');if(j)ne[m.id]=Object.assign({entries:[]},j)}
    if(JSON.stringify([nl,ne])!==JSON.stringify([LG,LE])){LG=nl;LE=ne;ch=true}}
   lgT=Date.now();lgErr=''}
- catch(e){lgErr=e.message}
+ catch(e){lgErr=e.message;if(!cfg.token&&/403|429/.test(e.message))lgRL=Date.now()+10*60e3}
  finally{lgBusy=false}
  if(mine!==tid)return;lgLoaded=true;
  if(tab==='ledger'){if(lgForm){if(ch)lgNeed=true;lgStat()}else if(ch)render();else lgStat()}}
 function lgStat(){const e=$('#lgst');if(e)e.innerHTML=lgStatT()}
-const lgStatT=()=>lgErr?`<span class="neg">同步失敗：${esc(lgErr)}</span>`:lgT?`每 20 秒自動同步・最後 ${new Date(lgT).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}`:'同步中…';
-setInterval(()=>{if(tab==='ledger'&&!document.hidden)lgLoad()},20000);
+const lgStatT=()=>lgErr?`<span class="neg">同步失敗：${esc(lgErr)}</span>`:lgT?`每 10 秒自動同步・最後 ${new Date(lgT).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}`:'同步中…';
+setInterval(()=>{if(tab==='ledger'&&!document.hidden)lgLoad()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='ledger')lgLoad()});
 async function lgPutMembers(){await putJ(lgDir()+'/members.json',LG,'ledger update');delete lgSha['members.json']}
 async function lgWrite(by,fn){
@@ -1682,7 +1685,7 @@ let tk=0;document.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimatio
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('popstate',()=>{if(location.hash.slice(1)&&landing){const id=location.hash.slice(1).split('~')[0];if(IDX.trips.some(t=>t.id===id))loadTrip(id)}});
 window.addEventListener('hashchange',async()=>{const h=parseHash();if(!h.id){landing=true;locked=false;render();return}if(!IDX.trips.some(t=>t.id===h.id))await loadIdx();else await idxNames();if((h.id!==tid||locked)&&IDX.trips.some(t=>t.id===h.id))loadTrip(h.id)});
-const APPV='2026.12.11-104';
+const APPV='2026.12.11-105';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!$('#upd')){const d=document.createElement('button');d.id='upd';d.innerHTML='<span>有新版本</span><b>更新</b>';d.onclick=()=>{location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)};document.body.appendChild(d)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});setInterval(()=>{if(!document.hidden)checkUpd()},60000);addEventListener('pageshow',e=>{if(e.persisted)checkUpd()});addEventListener('online',checkUpd);
 window.addEventListener('error',e=>{try{const m=e.message||'';if(!m||/^Script error\.?$/i.test(m)||(e.filename&&!e.filename.startsWith(location.origin)))return;if(e.target&&e.target!==window)return;console.warn(e);toast('錯誤：'+m)}catch(x){}});
