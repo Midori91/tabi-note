@@ -1685,11 +1685,14 @@ let tk=0;document.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimatio
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('popstate',()=>{if(location.hash.slice(1)&&landing){const id=location.hash.slice(1).split('~')[0];if(IDX.trips.some(t=>t.id===id))loadTrip(id)}});
 window.addEventListener('hashchange',async()=>{const h=parseHash();if(!h.id){landing=true;locked=false;render();return}if(!IDX.trips.some(t=>t.id===h.id))await loadIdx();else await idxNames();if((h.id!==tid||locked)&&IDX.trips.some(t=>t.id===h.id))loadTrip(h.id)});
-const APPV='2026.12.11-107';
-let updTag={},updT=0;const vnum=v=>String(v||'').split(/\D+/).filter(Boolean).map(Number),vgt=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
-function updUI(st,v){let d=$('#upd');if(!st){d&&d.remove();return}if(!d){d=document.createElement('button');d.id='upd';document.body.appendChild(d)}if(d.dataset.st===st)return;d.dataset.st=st;d.classList.toggle('dep',st==='dep');
+const APPV='2026.12.11-108';
+let updTag={},updT=0,updNote=0;const vnum=v=>String(v||'').split(/\D+/).filter(Boolean).map(Number),vgt=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
+function updUI(st,v){let d=$('#upd');if(!st){d&&d.remove();return}if(!d){d=document.createElement('button');d.id='upd';document.body.appendChild(d)}if(d.dataset.st===st&&st!=='ready')return;if(d.dataset.st==='ready'&&d.classList.contains('dep'))return;d.dataset.st=st;d.classList.toggle('dep',st==='dep');
  if(st==='dep'){d.innerHTML='<i class="spn"></i><span>新版本部署中，約 1～2 分鐘…</span>';d.onclick=null}
- else{d.innerHTML='<span>新版本已就緒</span><b>更新</b>';d.onclick=()=>{location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)};toast('新版本已就緒，點「更新」載入')}}
+ else{let tried='';try{tried=sessionStorage.getItem('kupdtry')||''}catch(e){}const go=()=>{try{sessionStorage.setItem('kupd',v);sessionStorage.setItem('kupdtry',v)}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)};d.innerHTML='<span>新版本已就緒</span><b>更新</b>';d.onclick=go;
+  const busy=(edit&&dirty())||lgForm||saving||$('#tour')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+  if(tried===v){}else if(!busy){d.classList.add('dep');d.innerHTML='<i class="spn"></i><span>新版本已就緒，正在更新…</span>';d.onclick=null;setTimeout(go,1200)}else if(!updNote){updNote=1;toast('新版本已就緒，完成目前的編輯後會自動更新')}}}
+try{const u=sessionStorage.getItem('kupd');if(u){sessionStorage.removeItem('kupd');setTimeout(()=>toast('已更新到最新版本'),800)}}catch(e){}
 async function checkUpd(){try{clearTimeout(updT);
  const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APPV='([^']+)'/),served=m&&m[1];
  if(served&&vgt(served,APPV)){updUI('ready',served);return}
