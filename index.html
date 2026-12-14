@@ -1743,6 +1743,15 @@ let tk=0;document.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimatio
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('popstate',()=>{if(location.hash.slice(1)&&landing){const id=location.hash.slice(1).split('~')[0];if(IDX.trips.some(t=>t.id===id))loadTrip(id)}});
 window.addEventListener('hashchange',async()=>{const h=parseHash();if(!h.id){landing=true;locked=false;render();return}if(!IDX.trips.some(t=>t.id===h.id))await loadIdx();else await idxNames();if((h.id!==tid||locked)&&IDX.trips.some(t=>t.id===h.id))loadTrip(h.id)});
+const sj=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,q)=>(a[q]=v[q],a),{}):v);
+let tripRaw={},tripBusy=false;
+async function tripSync(){if(tripBusy||!tid||locked||landing||booting||edit||saving||lgForm||document.hidden||$('#tour'))return;const id=tid;tripBusy=true;
+ try{const r=await fetch('trips/'+id+'.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const txt=await r.text();if(tripRaw[id]===txt)return;
+  const t=nz(await decJ(JSON.parse(txt),keyOf(id)));if(id!==tid||edit||saving)return;tripRaw[id]=txt;
+  const p=LSg('kpend_'+id,null);if(p&&Date.now()-p.t<6e5){if(sj(t)!==sj(nz(cl(p.data))))return;LSs('kpend_'+id,null)}
+  if(sj(t)===sj(S0))return;
+  S=t;S0=cl(S);LSs('kc_'+id,{id:id,data:S});document.title=S.title||'旅程';render();loadWeather();toast('行程已更新')}catch(e){}finally{tripBusy=false}}
+setInterval(tripSync,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tripSync()});
 const APPV='2026.12.14-117';
 var appSha=(LSg('kappsha',{}).s)||'';
 async function loadSha(){try{const o=cfg.owner||'Midori91',p=cfg.repo||'tabi-note',h={Accept:'application/vnd.github+json'};if(cfg.token)h.Authorization='Bearer '+cfg.token;
