@@ -1743,11 +1743,15 @@ let tk=0;document.addEventListener('scroll',()=>{if(tk)return;tk=requestAnimatio
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('popstate',()=>{if(location.hash.slice(1)&&landing){const id=location.hash.slice(1).split('~')[0];if(IDX.trips.some(t=>t.id===id))loadTrip(id)}});
 window.addEventListener('hashchange',async()=>{const h=parseHash();if(!h.id){landing=true;locked=false;render();return}if(!IDX.trips.some(t=>t.id===h.id))await loadIdx();else await idxNames();if((h.id!==tid||locked)&&IDX.trips.some(t=>t.id===h.id))loadTrip(h.id)});
-const APPV='2026.12.11-116';
+const APPV='2026.12.14-117';
 var appSha=(LSg('kappsha',{}).s)||'';
 async function loadSha(){try{const o=cfg.owner||'Midori91',p=cfg.repo||'tabi-note',h={Accept:'application/vnd.github+json'};if(cfg.token)h.Authorization='Bearer '+cfg.token;
  const r=await fetch(`https://api.github.com/repos/${o}/${p}/commits?path=index.html&per_page=1&sha=${encodeURIComponent(cfg.branch||'main')}`,{headers:h,cache:'no-store'});if(!r.ok)return;
  const j=await r.json(),n=j&&j[0]&&j[0].sha?j[0].sha.slice(0,6):'';if(!n)return;LSs('kappsha',{s:n});appSha=n;const e=$('#appv');if(e)e.textContent=n}catch(e){}}
+const scrOf=t=>{const i=t.indexOf('<script>const DEF=');if(i<0)return null;const j=t.indexOf('<\/script>',i);return j<0?null:t.slice(i+8,j).replace(/\r\n?/g,'\n')};
+const hsh=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+let SELFH='';try{const e=[...document.scripts].find(x=>x.textContent.startsWith('const DEF='));if(e)SELFH=hsh(e.textContent.replace(/\r\n?/g,'\n'))}catch(e){}
+const pageVer=t=>{const c=SELFH&&scrOf(t);if(c){const h=hsh(c);return h===SELFH?null:h}const m=t.match(/const APPV='([^']+)'/);return m&&vgt(m[1],APPV)?m[1]:null};
 let updTag={},updT=0,updNote=0;const vnum=v=>String(v||'').split(/\D+/).filter(Boolean).map(Number),vgt=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
 function updUI(st,v){let d=$('#upd');if(!st){d&&d.remove();return}if(!d){d=document.createElement('button');d.id='upd';document.body.appendChild(d)}if(d.dataset.st===st&&st!=='ready')return;if(d.dataset.st==='ready'&&d.classList.contains('dep'))return;d.dataset.st=st;d.classList.toggle('dep',st==='dep');
  if(st==='dep'){d.innerHTML='<i class="spn"></i><span>新版本部署中，約 1～2 分鐘…</span>';d.onclick=null}
@@ -1756,12 +1760,12 @@ function updUI(st,v){let d=$('#upd');if(!st){d&&d.remove();return}if(!d){d=docum
   if(tried===v){}else if(!busy){d.classList.add('dep');d.innerHTML='<i class="spn"></i><span>新版本已就緒，正在更新…</span>';d.onclick=null;setTimeout(go,1200)}else if(!updNote){updNote=1;toast('新版本已就緒，完成目前的編輯後會自動更新')}}}
 try{const u=sessionStorage.getItem('kupd');if(u){sessionStorage.removeItem('kupd');setTimeout(()=>toast('已更新到最新版本'),800)}}catch(e){}
 async function checkUpd(){try{clearTimeout(updT);
- const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APPV='([^']+)'/),served=m&&m[1];
- if(served&&vgt(served,APPV)){updUI('ready',served);return}
+ const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const served=pageVer(await r.text());
+ if(served){updUI('ready',served);return}
  let latest=null;if(cfg.owner&&cfg.repo){const h={Accept:'application/vnd.github.raw'};if(cfg.token)h.Authorization='Bearer '+cfg.token;if(updTag.e)h['If-None-Match']=updTag.e;
   const g=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/index.html?ref=${encodeURIComponent(cfg.branch||'main')}`,{headers:h,cache:'no-store'});
-  if(g.status===304)latest=updTag.v;else if(g.ok){const k=(await g.text()).match(/const APPV='([^']+)'/);latest=k&&k[1];updTag={e:g.headers.get('ETag'),v:latest}}}
- if(latest&&vgt(latest,APPV)){updUI('dep');updT=setTimeout(checkUpd,15000)}else updUI('')}catch(e){}}
+  if(g.status===304)latest=updTag.v;else if(g.ok){latest=pageVer(await g.text());updTag={e:g.headers.get('ETag'),v:latest}}}
+ if(latest){updUI('dep');updT=setTimeout(checkUpd,15000)}else updUI('')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});setInterval(()=>{if(!document.hidden)checkUpd()},60000);addEventListener('pageshow',e=>{if(e.persisted)checkUpd()});addEventListener('online',checkUpd);
 window.addEventListener('error',e=>{try{const m=e.message||'';if(!m||/^Script error\.?$/i.test(m)||(e.filename&&!e.filename.startsWith(location.origin)))return;if(e.target&&e.target!==window)return;console.warn(e);toast('錯誤：'+m)}catch(x){}});
 window.addEventListener('unhandledrejection',e=>{try{const m=String((e.reason&&e.reason.message)||e.reason||'');if(!m||/Load failed|Failed to fetch|NetworkError|AbortError|aborted/i.test(m))return;console.warn(e.reason);toast('錯誤：'+m)}catch(x){}});
