@@ -603,10 +603,12 @@ body{padding-bottom:0!important}
 .amap.err{height:auto;padding:14px;color:var(--mute);font-size:14px}
 .apin,.amap .apin{display:grid;place-items:center;border-radius:50%;background:var(--rose);color:var(--card);border:2px solid var(--card);box-shadow:0 1px 5px #0006;font:700 12px/1 system-ui,sans-serif;box-sizing:border-box}
 .amap .apin.on{background:var(--pinkt);transform-origin:center;outline:2px solid var(--pinkt)}
-.alist{list-style:none;margin:10px 0 0;padding:0}.alist li{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line)}.alist li:first-child{border-top:0}
-.alist button{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;font:inherit;color:var(--ink);padding:8px 0;min-height:44px;cursor:pointer}
-.alist button>i{flex:none;font-style:normal;width:24px;height:24px}.alist button>span{min-width:0}.alist b{display:block;font-size:15px;font-weight:600;line-height:1.35}.alist small{display:block;font-size:13px;color:var(--mute);line-height:1.45}
-.alist li.on button>i{background:var(--pinkt)}.alist a{flex:none;display:grid;place-items:center;min-width:44px;min-height:44px;color:var(--rose);font-size:13px;text-decoration:none}
+.amwrap{position:relative;height:min(400px,62vh);min-height:300px;border-radius:12px;overflow:hidden;background:var(--soft);isolation:isolate}.amwrap .amap{height:100%;border-radius:0}
+.alist{list-style:none;position:absolute;left:0;right:0;bottom:28px;z-index:5;margin:0;padding:4px 12% 6px;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}.alist::-webkit-scrollbar{display:none}
+.alist li{flex:0 0 100%;max-width:300px;box-sizing:border-box;scroll-snap-align:center;display:flex;align-items:center;background:var(--card);border:1.5px solid var(--bd);border-radius:12px;box-shadow:0 2px 8px #0004}.alist li.on{border-color:var(--pinkt)}
+.alist button{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;font:inherit;color:var(--ink);padding:8px 0 8px 12px;min-height:60px;cursor:pointer}
+.alist button>i{flex:none;font-style:normal;width:24px;height:24px}.alist button>span{min-width:0}.alist b{display:block;font-size:15px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.alist small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;color:var(--mute);line-height:1.4}
+.alist li.on button>i{background:var(--pinkt)}.alist a{flex:none;display:grid;place-items:center;min-width:56px;min-height:60px;color:var(--rose);font-size:13px;text-decoration:none}
 :root[data-theme=dark] .amap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.88) saturate(.7)}
 :root[data-theme=dark] .amap .leaflet-bar a,:root[data-theme=dark] .amap .leaflet-control-attribution{background:var(--card);color:var(--ink);border-color:var(--bd)}
 </style></head><body><div id="root"></div><script id="state" type="application/json">{"index": {"trips": []}, "trip": {"id": "", "title": "旅記", "sub": "", "cities": [], "flights": [], "hotel": [], "todo": [], "tips": [], "intro": "", "place": "", "mapQuery": "", "cover": "", "days": [{"title": "第 1 天", "short": "", "ci": -1, "note": "", "rows": [], "date": ""}]}}</script><script>const DEF=JSON.parse(document.getElementById('state').textContent);
@@ -776,7 +778,7 @@ const pts=r=>String(r&&r[6]||'').split(/\r?\n/).map(l=>{const c=l.split(/[｜|]/
 const rowOf=k=>{const q=String(k).split('_');return (S.days[+q[0]]||{rows:[]}).rows[+q[1]]};
 const defM=k=>pts(rowOf(k)).length?'area':'place';
 const ptUrl=p=>`https://www.google.com/maps/search/?api=1&query=${eu(p.id?p.n:p.lat+','+p.lng)}${p.id?'&query_place_id='+eu(p.id):''}`;
-const areaPane=(P,k)=>`<div class="mmap amap" data-k="${k}"></div><ol class="alist" data-k="${k}">${P.map((p,n)=>`<li data-n="${n}"><button data-a="apt" data-k="${k}" data-n="${n}"><i class="apin">${n+1}</i><span><b>${esc(p.n)}</b>${p.t?`<small>${esc(p.t)}</small>`:''}</span></button><a href="${esc(ptUrl(p))}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟 ${esc(p.n)}">開啟 ›</a></li>`).join('')}</ol>`;
+const areaPane=(P,k)=>`<div class="amwrap"><div class="mmap amap" data-k="${k}"></div><ol class="alist" data-k="${k}">${P.map((p,n)=>`<li data-n="${n}"><button data-a="apt" data-k="${k}" data-n="${n}"><i class="apin">${n+1}</i><span><b>${esc(p.n)}</b>${p.t?`<small>${esc(p.t)}</small>`:''}</span></button><a href="${esc(ptUrl(p))}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟 ${esc(p.n)}">開啟 ›</a></li>`).join('')}</ol></div>`;
 let LFP=null;const AM={};
 const LFB='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
 function lfLoad(){if(window.L&&window.L.map)return Promise.resolve();if(LFP)return LFP;
@@ -787,20 +789,26 @@ let GMP=null,GMX=false;
 window.gm_authFailure=()=>{GMX=true;for(const k in AM)if(AM[k].g){const o=AM[k].el,n=document.createElement('div');n.className='mmap amap';n.dataset.k=k;delete AM[k];o.replaceWith(n)}amaps()};
 function gmLoad(){if(!MK||GMX)return Promise.reject(new Error('no key'));if(GMP)return GMP;
  GMP=new Promise((ok,no)=>{const e=document.createElement('script'),t=setTimeout(()=>no(new Error('timeout')),10000);window.__gmok=()=>{clearTimeout(t);ok()};e.onerror=()=>{clearTimeout(t);e.remove();no(new Error('gmaps'))};e.src=`https://maps.googleapis.com/maps/api/js?key=${eu(MK)}&v=quarterly&language=zh-TW&region=JP&loading=async&callback=__gmok`;document.head.appendChild(e)}).catch(e=>{GMP=null;throw e});return GMP}
-function amGoogle(el,k,P){const G=window.google.maps,map=new G.Map(el,{mapTypeControl:false,streetViewControl:true,fullscreenControl:true,gestureHandling:'cooperative',maxZoom:17}),bd=new G.LatLngBounds();
+function amGoogle(el,k,P){const G=window.google.maps,map=new G.Map(el,{mapTypeControl:false,streetViewControl:true,streetViewControlOptions:{position:G.ControlPosition.RIGHT_TOP},cameraControlOptions:{position:G.ControlPosition.LEFT_TOP},zoomControlOptions:{position:G.ControlPosition.LEFT_TOP},fullscreenControl:true,gestureHandling:'cooperative',maxZoom:17}),bd=new G.LatLngBounds();
  const ic=on=>({path:G.SymbolPath.CIRCLE,scale:on?15:12,fillColor:on?'#D93025':'#3F7D4A',fillOpacity:1,strokeColor:'#fff',strokeWeight:2});
  const ms=P.map((p,n)=>{const q={lat:p.lat,lng:p.lng};bd.extend(q);const m=new G.Marker({map,position:q,title:p.n,icon:ic(false),label:{text:String(n+1),color:'#fff',fontSize:'12px',fontWeight:'700'}});m.addListener('click',()=>aSel(k,n));return m});
- map.fitBounds(bd,24);G.event.addListenerOnce(map,'idle',()=>map.setOptions({maxZoom:null}));
- AM[k]={el,g:true,sel(n,pan){ms.forEach((m,q)=>{m.setIcon(ic(q===n));m.setZIndex(q===n?999:q)});if(pan){map.setOptions({maxZoom:null});map.setZoom(Math.max(map.getZoom()||0,18));map.panTo(ms[n].getPosition())}},off(){}}}
+ map.fitBounds(bd,{top:24,left:24,right:24,bottom:112});G.event.addListenerOnce(map,'idle',()=>map.setOptions({maxZoom:null}));
+ AM[k]={el,g:true,sel(n,pan){ms.forEach((m,q)=>{m.setIcon(ic(q===n));m.setZIndex(q===n?999:q)});if(pan){map.setOptions({maxZoom:null});if(pan==='card')map.setZoom(Math.max(map.getZoom()||0,18));map.panTo(ms[n].getPosition())}},off(){}}}
 function amOsm(el,k,P){const F=window.L,map=F.map(el,{scrollWheelZoom:false,zoomSnap:.5});map.attributionControl.setPrefix(false);
  F.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
  const ms=P.map((p,n)=>F.marker([p.lat,p.lng],{icon:F.divIcon({className:'apin',html:String(n+1),iconSize:[26,26]}),title:p.n,alt:p.n}).addTo(map).on('click',()=>aSel(k,n)));
- map.fitBounds(F.latLngBounds(P.map(p=>[p.lat,p.lng])),{padding:[24,24],maxZoom:17});
- AM[k]={el,sel(n,pan){ms.forEach((m,q)=>{m.setZIndexOffset(q===n?1000:0);const e=m.getElement();e&&e.classList.toggle('on',q===n)});if(pan)map.setView(ms[n].getLatLng(),Math.max(map.getZoom(),17.5))},off(){map.remove()}}}
+ map.fitBounds(F.latLngBounds(P.map(p=>[p.lat,p.lng])),{paddingTopLeft:[24,24],paddingBottomRight:[24,112],maxZoom:17});
+ AM[k]={el,sel(n,pan){ms.forEach((m,q)=>{m.setZIndexOffset(q===n?1000:0);const e=m.getElement();e&&e.classList.toggle('on',q===n)});if(pan)map.setView(ms[n].getLatLng(),pan==='card'?Math.max(map.getZoom(),17.5):map.getZoom())},off(){map.remove()}}}
 function amaps(){for(const k in AM)if(!AM[k].el.isConnected){AM[k].off();delete AM[k]}
  document.querySelectorAll('.amap:not([data-on])').forEach(el=>{el.dataset.on='1';const k=el.dataset.k,go=f=>()=>{const P=pts(rowOf(k));if(el.isConnected&&P.length)f(el,k,P)};
-  gmLoad().then(go((e,q,P)=>{if(GMX)throw new Error('auth');amGoogle(e,q,P)})).catch(()=>lfLoad().then(go(amOsm))).catch(()=>{el.classList.add('err');el.textContent='地圖載入失敗，可以點下方的「開啟」用 Google 地圖看。'})})}
-function aSel(k,n,pan){document.querySelectorAll(`.alist[data-k="${k}"] li`).forEach(x=>x.classList.toggle('on',+x.dataset.n===n));if(AM[k])AM[k].sel(n,pan)}
+  gmLoad().then(go((e,q,P)=>{if(GMX)throw new Error('auth');amGoogle(e,q,P)})).catch(()=>lfLoad().then(go(amOsm))).catch(()=>{el.classList.add('err');el.textContent='地圖載入失敗，可以點卡片上的「開啟」用 Google 地圖看。'})})}
+/* how：'card' 點卡片（移動並放大）、'swipe' 滑卡片（只移動）、省略＝點地圖圓點 */
+function aSel(k,n,how){const ul=document.querySelector(`.alist[data-k="${k}"]`);if(!ul)return;[...ul.children].forEach((x,q)=>x.classList.toggle('on',q===n));ul.dataset.s=n;
+ if(how!=='swipe'){const x=ul.children[n];x&&ul.scrollTo({left:x.offsetLeft-(ul.clientWidth-x.offsetWidth)/2,behavior:'smooth'})}
+ if(AM[k])AM[k].sel(n,how)}
+let alT=null;document.addEventListener('scroll',e=>{const ul=e.target;if(!ul.classList||!ul.classList.contains('alist'))return;clearTimeout(alT);alT=setTimeout(()=>{const c=ul.scrollLeft+ul.clientWidth/2;let b=0,m=1e9;[...ul.children].forEach((x,q)=>{const v=Math.abs(x.offsetLeft+x.offsetWidth/2-c);if(v<m){m=v;b=q}});if(String(b)!==ul.dataset.s)aSel(ul.dataset.k,b,'swipe')},130)},true);
+/* 全螢幕時把卡片一起帶進去，離開再放回來 */
+document.addEventListener('fullscreenchange',()=>{const f=document.fullscreenElement;if(f){const w=f.closest('.amwrap'),ul=w&&w.querySelector('.alist');if(ul&&!f.contains(ul))f.appendChild(ul)}else document.querySelectorAll('.amap .alist').forEach(ul=>ul.closest('.amwrap').appendChild(ul))});
 function mapPane(d,i,j){const k=i+'_'+j,st=RM[k],r=d.rows[j],P=pts(r),area=P.length&&st.mode==='area',q=rq(r,d),p=prevStop(d,j),tm=st.tm||defTm(d,j);
  const from=st.from||'here',useHere=from==='here'||p<0,o=useHere?(GEO?GEO.lat+','+GEO.lng:''):rq(d.rows[p],d);let m='';
  m+=`<div class="mseg">${P.length?`<button class="${area?'on':''}" data-a="rmode" data-k="${k}" data-v="area">區域圖</button>`:''}<button class="${st.mode!=='route'&&!area?'on':''}" data-a="rmode" data-k="${k}" data-v="place">地點</button><button class="${st.mode==='route'?'on':''}" data-a="rmode" data-k="${k}" data-v="route">路線</button></div>`;
@@ -1781,7 +1789,7 @@ document.addEventListener('click',async e=>{
  if(a==='rmap'){const c=b.closest('.tcd'),on=c&&c.classList.contains('op')&&RM[k]&&RM[k].tab==='m';RM[k]=Object.assign({mode:defM(k)},RM[k]||{},{tab:on?'d':'m'});rowOpen[k]=true;rowRefresh(k);return}
  if(a==='rtab'){RM[k]=Object.assign({mode:defM(k)},RM[k]||{},{tab:b.dataset.v});rowRefresh(k);return}
  if(a==='rmode'){RM[k].mode=b.dataset.v;if(b.dataset.v==='route'&&(RM[k].from||'here')==='here')geoGet(k);rowRefresh(k);return}
- if(a==='apt'){aSel(k,+b.dataset.n,true);return}
+ if(a==='apt'){aSel(k,+b.dataset.n,'card');return}
  if(a==='rtm'){RM[k].tm=b.dataset.v;rowRefresh(k);return}
  if(a==='rfrom'){const h=(RM[k].from||'here')==='here';RM[k].from=h?'prev':'here';if(!h)geoGet(k);rowRefresh(k);return}
  if(a==='dmap'){const i=+b.dataset.i;DM[i]=DM[i]?null:{tm:'driving'};dayRefresh(i);return}
