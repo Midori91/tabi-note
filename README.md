@@ -80,11 +80,11 @@ Fork 後就能直接使用，不需要清理任何檔案。原作者的旅程沒
 
 1. 到 [Google Cloud Console](https://console.cloud.google.com/)，登入後建立一個新專案（名稱隨意）。
 2. 左上選單 → **帳單**，依指示建立帳單帳戶並連結到這個專案。
-3. 左上選單 → **API 和服務 → 程式庫**，搜尋 **Maps Embed API**，按「啟用」。
+3. 左上選單 → **API 和服務 → 程式庫**，搜尋 **Maps Embed API**，按「啟用」。想讓「區域圖」也用 Google 底圖（含街景小人），再搜尋 **Maps JavaScript API** 一併啟用；沒啟用時會自動改用 OpenStreetMap。Maps JavaScript API 每月有免費額度，超過才收費。
 4. **API 和服務 → 憑證 → 建立憑證 → API 金鑰**，複製產生的金鑰。
 5. 點進這把金鑰設定限制（很重要，避免被別人拿去用）：
    - **應用程式限制**：選「網站」，新增 `https://你的帳號.github.io/*`。
-   - **API 限制**：選「限制金鑰」，只勾 **Maps Embed API**。
+   - **API 限制**：選「限制金鑰」，勾 **Maps Embed API**（有啟用的話，**Maps JavaScript API** 也要勾）。
 6. 打開你的網站 →「更多 → 設定 → Google 地圖」，貼上金鑰，按「儲存地圖金鑰」。所有旅伴會自動使用這把金鑰。
 
 > 金鑰會存在儲存庫的 `config.json`，任何人都看得到；但做了第 5 步的限制後，只有你的網站能使用它。
